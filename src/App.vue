@@ -5,7 +5,10 @@ import ChatMessage from "./components/ChatMessage.vue";
 import AdminPanel from "./components/AdminPanel.vue";
 import StageCharacter from "./components/StageCharacter.vue";
 import TopicRail from "./components/TopicRail.vue";
+import { createImeGuard } from "./lib/ime";
 import { createSession, fetchTopics, sendMessage } from "./services/chatApi";
+
+const composerIme = createImeGuard();
 import type {
   ChatMessage as ChatMessageType,
   CharacterId,
@@ -239,7 +242,7 @@ async function ask(rawQuestion?: string): Promise<void> {
 }
 
 function handleComposerKeydown(event: KeyboardEvent): void {
-  if (event.key !== "Enter" || event.shiftKey) {
+  if (event.key !== "Enter" || event.shiftKey || composerIme.isComposing(event)) {
     return;
   }
   event.preventDefault();
@@ -483,8 +486,11 @@ async function changeProvider(): Promise<void> {
               aria-describedby="composer-help"
               :aria-invalid="Boolean(error)"
               :disabled="isWorking"
-          :placeholder="composerPlaceholder"
+              :placeholder="composerPlaceholder"
               rows="2"
+              @compositionstart="composerIme.onCompositionStart"
+              @compositionend="composerIme.onCompositionEnd"
+              @blur="composerIme.onBlur"
               @keydown="handleComposerKeydown"
             ></textarea>
           </label>
